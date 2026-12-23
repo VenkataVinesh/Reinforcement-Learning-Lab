@@ -1,4 +1,4 @@
-"""Train Q-learning and SARSA on the same GridWorld over several seeds.
+"""Train all agents on the same GridWorld over several seeds.
 
     python train.py              # 10 seeds x 1000 episodes, writes reward_curve.png
     python train.py --seeds 3    # quicker
@@ -28,8 +28,8 @@ def main() -> None:
     goal = GridWorld().goal
 
     fig, ax = plt.subplots(figsize=(9, 4.5))
-    print(f"{'algorithm':<11} {'mean reward, last 100 ep':>25} {'greedy path reaches goal':>25} {'path = 8 steps':>15}")
-    for algo, colour in (("q_learning", "#2b6cb0"), ("sarsa", "#c05621")):
+    print(f"{'algorithm':<17} {'mean reward, last 100 ep':>25} {'greedy path reaches goal':>25} {'path = 8 steps':>15}")
+    for algo, colour in (("q_learning", "#2b6cb0"), ("double_q_learning", "#24855c"), ("sarsa", "#c05621")):
         curves, tail, reached, optimal = [], [], 0, 0
         for seed in range(args.seeds):
             q, rewards = train(algo, cfg, seed=seed)
@@ -46,7 +46,7 @@ def main() -> None:
         x = np.arange(len(mean)) + window
         ax.plot(x, mean, color=colour, label=algo.replace("_", "-"))
         ax.fill_between(x, mean - std, mean + std, color=colour, alpha=0.15)
-        print(f"{algo:<11} {np.mean(tail):>19.2f} ± {np.std(tail):.2f} {reached:>18}/{args.seeds} {optimal:>12}/{args.seeds}")
+        print(f"{algo:<17} {np.mean(tail):>19.2f} ± {np.std(tail):.2f} {reached:>18}/{args.seeds} {optimal:>12}/{args.seeds}")
 
     ax.set_title(f"GridWorld 5x5: cumulative reward per episode ({args.seeds} seeds, mean ± 1 sd, 20-ep smoothing)")
     ax.set_xlabel("episode")

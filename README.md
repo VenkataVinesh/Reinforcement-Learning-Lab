@@ -1,13 +1,12 @@
 # Reinforcement Learning Lab
 
-Q-learning and SARSA written from scratch in NumPy on a 5×5 GridWorld. Over 10 seeds, both learn the
-optimal 8-step path every time.
+Q-learning, Double Q-learning and SARSA written from scratch in NumPy on a simulated 5×5 GridWorld.
 
 [![CI](https://github.com/VenkataVinesh/Reinforcement-Learning-Lab/actions/workflows/ci.yml/badge.svg)](https://github.com/VenkataVinesh/Reinforcement-Learning-Lab/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-![Cumulative reward per episode for Q-learning and SARSA, 10 seeds, mean ± 1 sd](reward_curve.png)
+![Cumulative reward per episode for all three agents, 10 seeds, mean ± 1 sd](reward_curve.png)
 
 ## Quick start
 
@@ -29,8 +28,14 @@ pip install -r requirements-dev.txt && pytest -q
 | Q-learning target | `r + γ max_a' Q(s', a')` (off-policy: bootstraps from the greedy action) |
 | SARSA target | `r + γ Q(s', a')`, where `a'` is the action actually taken next (on-policy) |
 
-Both agents share the environment, the seeds and the schedule, so the only thing that differs is the
-bootstrap target. The tests check this directly (`tests/test_agents.py`).
+## Why Double Q-learning?
+
+Plain Q-learning uses the same estimates to pick the best next action and to value it.
+When estimates are noisy, an action with a lucky high estimate is more likely to win,
+so the maximum can overestimate the true best value. Double Q-learning randomly picks
+one table to update. That table selects the next action and the other table supplies its
+value, reducing the effect of a lucky estimate. The behaviour policy uses the sum of
+both tables, and training returns their average for greedy rollouts.
 
 ## Results
 
@@ -39,12 +44,12 @@ bootstrap target. The tests check this directly (`tests/test_agents.py`).
 | Agent | Mean reward, last 100 episodes | Greedy policy reaches goal | Greedy path is the optimal 8 steps |
 |---|---:|---:|---:|
 | Q-learning | 2.45 ± 0.18 | 10/10 | 10/10 |
+| Double Q-learning | 2.44 ± 0.17 | 10/10 | 10/10 |
 | SARSA | 2.60 ± 0.17 | 10/10 | 10/10 |
 
 An optimal episode scores +3 (7 steps at −1, then +10). Training rewards stay just below that
-because the behaviour policy still explores 5% of the time. SARSA scores slightly higher during
-training because it learns the value of the policy it actually follows, exploration included. The
-gap is about one standard deviation, so on a grid this small it is a tendency, not a finding.
+because the behaviour policy still explores 5% of the time. This simulation measures rewards and path lengths.
+It does not measure estimation bias directly.
 
 ## Limitations
 
@@ -58,7 +63,7 @@ gap is about one standard deviation, so on a grid this small it is a tendency, n
 
 ```
 gridworld.py        environment
-agents.py           epsilon-greedy, Q-learning and SARSA targets, training loop, greedy rollout
+agents.py           epsilon-greedy, agent targets, training loop, greedy rollout
 train.py            multi-seed comparison and plot
 tests/              pytest: environment dynamics, targets, reproducibility, convergence
 ```

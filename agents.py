@@ -1,12 +1,4 @@
-"""Tabular Q-learning and SARSA on the GridWorld, written out by hand.
-
-Both agents share the environment, the epsilon-greedy behaviour policy and the
-epsilon schedule. The only difference is the bootstrap target:
-
-    Q-learning (off-policy): r + gamma * max_a' Q(s', a')
-    SARSA      (on-policy):  r + gamma * Q(s', a'), where a' is the action the
-                             behaviour policy will actually take next.
-"""
+"""Tabular Q-learning, Double Q-learning and SARSA on GridWorld."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -39,38 +31,59 @@ def q_learning_target(q: np.ndarray, reward: float, next_state: int, done: bool,
     return reward if done else reward + gamma * float(q[next_state].max())
 
 
+def double_q_target(
+    q_update: np.ndarray, q_other: np.ndarray, reward: float, next_state: int, done: bool, gamma: float
+) -> float:
+    if done:
+        return reward
+    best = np.argmax(q_update[next_state])
+    return reward + gamma * float(q_other[next_state, best])
+
+
 def sarsa_target(q: np.ndarray, reward: float, next_state: int, next_action: int, done: bool, gamma: float) -> float:
     return reward if done else reward + gamma * float(q[next_state, next_action])
 
 
 def train(algorithm: str, cfg: Config = Config(), seed: int = 0, size: int = 5):
     """Train one agent. Returns (Q-table, per-episode cumulative reward)."""
-    if algorithm not in ("q_learning", "sarsa"):
+    if algorithm not in ("q_learning", "double_q_learning", "sarsa"):
         raise ValueError(f"unknown algorithm: {algorithm}")
     rng = np.random.default_rng(seed)
     env = GridWorld(size=size)
     q = np.zeros((env.num_states, len(env.action_space)))
+    other = np.zeros_like(q) if algorithm == "double_q_learning" else None
+
+    def choose_action(state: int) -> int:
+        values = q[state] if other is None else q[state] + other[state]
+        return epsilon_greedy(values, epsilon, rng)
+
     epsilon = cfg.epsilon_start
     rewards = np.zeros(cfg.episodes)
 
     for ep in range(cfg.episodes):
         state = env.reset()
-        action = epsilon_greedy(q[state], epsilon, rng)
+        action = choose_action(state)
         total = 0.0
         for _ in range(cfg.max_steps):
             next_state, reward, done = env.step(action)
-            next_action = epsilon_greedy(q[next_state], epsilon, rng)
-            if algorithm == "q_learning":
+            next_action = choose_action(next_state)
+            update = q
+            if other is not None:
+                update, evaluate = (q, other) if rng.random() < 0.5 else (other, q)
+                target = double_q_target(update, evaluate, reward, next_state, done, cfg.gamma)
+            elif algorithm == "q_learning":
                 target = q_learning_target(q, reward, next_state, done, cfg.gamma)
             else:
                 target = sarsa_target(q, reward, next_state, next_action, done, cfg.gamma)
-            q[state, action] += cfg.alpha * (target - q[state, action])
+            update[state, action] += cfg.alpha * (target - update[state, action])
             total += reward
             state, action = next_state, next_action
             if done:
                 break
         rewards[ep] = total
         epsilon = max(cfg.epsilon_min, epsilon * cfg.epsilon_decay)
+    if other is not None:
+        q = (q + other) / 2
     return q, rewards
 
 
