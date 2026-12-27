@@ -45,10 +45,20 @@ def test_double_q_updates_only_one_table_on_first_step():
     assert q.sum() == pytest.approx(cfg.alpha * rewards[0] / 2)
 
 
-def test_training_is_reproducible():
+@pytest.mark.parametrize("algorithm", ["q_learning", "sarsa"])
+def test_training_is_reproducible(algorithm):
     cfg = Config(episodes=50)
-    q1, r1 = train("sarsa", cfg, seed=3)
-    q2, r2 = train("sarsa", cfg, seed=3)
+    original = np.random.get_state()
+    try:
+        q1, r1 = train(algorithm, cfg, seed=3)
+        np.testing.assert_equal(np.random.get_state(), original)
+        np.random.random(10)
+        after_draws = np.random.get_state()
+        q2, r2 = train(algorithm, cfg, seed=3)
+        np.testing.assert_equal(np.random.get_state(), after_draws)
+    finally:
+        np.random.set_state(original)
+
     np.testing.assert_array_equal(q1, q2)
     np.testing.assert_array_equal(r1, r2)
 
