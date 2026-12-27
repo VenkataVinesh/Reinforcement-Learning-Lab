@@ -51,6 +51,21 @@ An optimal episode scores +3 (7 steps at −1, then +10). Training rewards stay 
 because the behaviour policy still explores 5% of the time. This simulation measures rewards and path lengths.
 It does not measure estimation bias directly.
 
+### Paired differences between agents
+
+The environment is simulated, so these comparisons say nothing about a real-world task. The ± values above
+are the standard deviation across seeds for each agent on its own. They are not intervals for the difference
+between two agents.
+
+For each pair of agents, `python train.py` also subtracts their mean rewards over the last 100 episodes seed by
+seed. It prints every per-seed difference, the mean difference and a 95% percentile bootstrap interval (10,000
+resamples of the seeds, fixed bootstrap seed 0, so reruns match). Each line ends with "includes zero" or
+"excludes zero". If the interval includes zero, the run does not show a clear difference between the two agents.
+
+Ten seeds is a small sample, so the intervals are approximate. The three comparisons are not corrected for
+multiple testing. Matching seeds gives both agents the same starting random generator, but their random draws
+stop lining up once their behaviour differs, so pairing may remove little noise.
+
 ## Limitations
 
 - A 25-state tabular problem: it shows the update rules, not anything about scale. No function
@@ -64,8 +79,9 @@ It does not measure estimation bias directly.
 ```
 gridworld.py        environment
 agents.py           epsilon-greedy, agent targets, training loop, greedy rollout
+stats.py            paired bootstrap interval across seeds
 train.py            multi-seed comparison and plot
-tests/              pytest: environment dynamics, targets, reproducibility, convergence
+tests/              pytest: environment dynamics, targets, reproducibility, convergence, bootstrap interval
 ```
 
 ## License
