@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
@@ -66,3 +68,48 @@ def test_learns_the_optimal_8_step_path(algorithm, seed):
 def test_unknown_algorithm_rejected():
     with pytest.raises(ValueError):
         train("dqn")
+
+
+@pytest.fixture
+def one_step(monkeypatch):
+    def run(algorithm, start):
+        env = GridWorld(size=3)
+
+        def reset(self):
+            self.state = start
+            return env.state_to_index(start)
+
+        monkeypatch.setattr(GridWorld, "reset", reset)
+        state = env.state_to_index(start)
+        q = np.zeros((9, 4))
+        other = np.zeros_like(q)
+        q[state, 3] = 2
+        q[state + 1] = [1, 10, 4, 0]
+        other[state + 1] = [8, 2, 1, 0]
+        arrays = Mock(wraps=np)
+        arrays.zeros.side_effect = [q, np.zeros(1)]
+        arrays.zeros_like.return_value = other
+        monkeypatch.setattr("agents.np", arrays)
+        monkeypatch.setattr("agents.epsilon_greedy", Mock(side_effect=[3, 2]))
+        cfg = Config(episodes=1, max_steps=1, alpha=0.25, gamma=0.5)
+        # With actions fixed, seed 2 selects q for the Double Q update.
+        train(algorithm, cfg, seed=2, size=3)
+        assert other[state, 3] == 0
+        return q[state, 3]
+
+    return run
+
+
+@pytest.mark.parametrize("algorithm", ["q_learning", "sarsa", "double_q_learning"])
+def test_one_update_into_pit(one_step, algorithm):
+    # Right enters the pit. Only the reward counts: 2 + 0.25 * (-10 - 2) = -1.
+    assert one_step(algorithm, (1, 0)) == -1
+
+
+@pytest.mark.parametrize("algorithm, expected", [
+    ("q_learning", 2.5),        # -1 + 0.5 * 10 = 4, so 2 + 0.25 * (4 - 2) = 2.5
+    ("sarsa", 1.75),            # -1 + 0.5 * 4 = 1, so 2 + 0.25 * (1 - 2) = 1.75
+    ("double_q_learning", 1.5),  # -1 + 0.5 * 2 = 0, so 2 + 0.25 * (0 - 2) = 1.5
+])
+def test_one_update_at_step_limit(one_step, algorithm, expected):
+    assert one_step(algorithm, (0, 0)) == expected
