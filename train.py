@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+from itertools import combinations
 
 import matplotlib
 
@@ -15,8 +16,23 @@ import numpy as np
 
 from agents import Config, greedy_path, train
 from gridworld import GridWorld
+from stats import paired_bootstrap_ci
 
 OPTIMAL_STEPS = 8  # (0,0) -> (4,4) on a 5x5 grid, avoiding the pit at (2,2)
+
+
+def print_paired_differences(tails: dict[str, list[float]]) -> None:
+    print("\npaired difference in mean reward, last 100 ep (same seeds, bootstrap 95% interval)")
+    for first, second in combinations(tails, 2):
+        a, b = np.array(tails[first]), np.array(tails[second])
+        print(f"{first} - {second}")
+        print("  per seed: " + " ".join(f"{d:+.3f}" for d in a - b))
+        if len(a) < 2:
+            print("  interval needs at least 2 seeds")
+            continue
+        mean, low, high = paired_bootstrap_ci(a, b)
+        verdict = "includes zero" if low <= 0 <= high else "excludes zero"
+        print(f"  mean {mean:+.3f}, 95% interval [{low:+.3f}, {high:+.3f}], {verdict}")
 
 
 def main() -> None:
@@ -27,6 +43,7 @@ def main() -> None:
     cfg = Config(episodes=args.episodes)
     goal = GridWorld().goal
 
+    tails = {}
     fig, ax = plt.subplots(figsize=(9, 4.5))
     print(f"{'algorithm':<17} {'mean reward, last 100 ep':>25} {'greedy path reaches goal':>25} {'path = 8 steps':>15}")
     for algo, colour in (("q_learning", "#2b6cb0"), ("double_q_learning", "#24855c"), ("sarsa", "#c05621")):
@@ -39,6 +56,7 @@ def main() -> None:
             if path[-1] == goal:
                 reached += 1
                 optimal += int(len(path) - 1 == OPTIMAL_STEPS)
+        tails[algo] = tail
         curves = np.array(curves)
         window = 20
         smooth = np.array([np.convolve(c, np.ones(window) / window, mode="valid") for c in curves])
@@ -47,6 +65,7 @@ def main() -> None:
         ax.plot(x, mean, color=colour, label=algo.replace("_", "-"))
         ax.fill_between(x, mean - std, mean + std, color=colour, alpha=0.15)
         print(f"{algo:<17} {np.mean(tail):>19.2f} ± {np.std(tail):.2f} {reached:>18}/{args.seeds} {optimal:>12}/{args.seeds}")
+    print_paired_differences(tails)
 
     ax.set_title(f"GridWorld 5x5: cumulative reward per episode ({args.seeds} seeds, mean ± 1 sd, 20-ep smoothing)")
     ax.set_xlabel("episode")
