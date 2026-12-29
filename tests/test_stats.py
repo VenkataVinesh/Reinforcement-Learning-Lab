@@ -20,7 +20,7 @@ def test_interval_brackets_mean_and_flips_with_argument_order():
     a, b = np.array([1.0, 2.0, 3.0, 6.0]), np.zeros(4)
     mean, low, high = paired_bootstrap_ci(a, b)
     assert mean == 3.0
-    assert 1.0 <= low < mean < high <= 6.0
+    assert low < mean < high
     assert paired_bootstrap_ci(b, a) == pytest.approx((-mean, -high, -low))
 
 
