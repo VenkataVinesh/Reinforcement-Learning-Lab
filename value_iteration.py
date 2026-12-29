@@ -29,6 +29,8 @@ def value_iteration(gamma: float, size: int = 5, tol: float = 1e-12) -> tuple[np
     """Returns (optimal state values, optimal Q-table)."""
     if not 0 <= gamma < 1:
         raise ValueError("gamma must be in [0, 1)")
+    if not np.isfinite(tol) or tol <= 0:
+        raise ValueError("tol must be positive and finite")
     next_state, reward, done = transition_tables(size)
     values = np.zeros(len(reward))
     while True:

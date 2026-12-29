@@ -73,8 +73,19 @@ def test_report_covers_every_agent_and_explains_sarsa(monkeypatch, capsys):
     assert "a SARSA gap is not automatically a bug" in out
 
 
-def test_gamma_of_one_rejected():
-    with pytest.raises(ValueError):
-        value_iteration(gamma=1.0)
-    with pytest.raises(ValueError):
-        policy_values(np.zeros(25, dtype=int), gamma=1.0)
+@pytest.mark.parametrize("tol", [0, -1, np.nan, np.inf, -np.inf])
+def test_invalid_tolerance_rejected_before_iteration(monkeypatch, tol):
+    def unexpected_setup(size):
+        pytest.fail("Invalid tolerance reached solver setup")
+
+    monkeypatch.setattr("value_iteration.transition_tables", unexpected_setup)
+    with pytest.raises(ValueError, match="tol must be positive and finite"):
+        value_iteration(gamma=0.5, tol=tol)
+
+
+@pytest.mark.parametrize("gamma", [-0.1, 1.0, 1.1, np.nan, np.inf, -np.inf])
+def test_invalid_gamma_rejected(gamma):
+    with pytest.raises(ValueError, match="gamma"):
+        value_iteration(gamma=gamma)
+    with pytest.raises(ValueError, match="gamma"):
+        policy_values(np.zeros(25, dtype=int), gamma=gamma)
