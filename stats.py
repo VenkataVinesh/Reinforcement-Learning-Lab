@@ -31,7 +31,8 @@ def paired_bootstrap_ci(
     rng = np.random.default_rng(seed)
     picks = rng.integers(n, size=(resamples, n))
     ends = np.percentile(diff[picks].mean(axis=1), [2.5, 97.5])
-    # Plain percentiles are too narrow for few seeds, so stretch them around the mean to Student t width.
+    # Plain percentiles are too narrow for few seeds, so stretch them around the mean by the Student t / normal ratio.
+    # This is an approximation, not an exact t interval. Its coverage is only tested on normal differences.
     widen = _t_critical(n - 1) / NormalDist().inv_cdf(0.975) * (n / (n - 1)) ** 0.5
     low, high = mean + widen * (ends - mean)
     return float(mean), float(low), float(high)

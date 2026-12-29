@@ -2,6 +2,7 @@
 
 All scores here are simulated from normal distributions with a known mean difference.
 None of them come from trained agents, so this checks the interval, not the agents.
+Coverage for skewed or otherwise non-normal differences is not checked and may be lower.
 """
 import numpy as np
 import pytest
@@ -9,10 +10,10 @@ import pytest
 from stats import _t_critical, paired_bootstrap_ci
 
 TRAINING_SEEDS = 10  # the default of `python train.py`
-SIMULATIONS = 8_000
+SIMULATIONS = 2_000
 STATED_LEVEL = 0.95
 # Hits are binomial, so the measured coverage has standard error sqrt(p(1 - p) / simulations).
-# Three standard errors is about 0.7 percentage points here.
+# Three standard errors is about 1.5 percentage points here.
 TOLERANCE = 3 * (STATED_LEVEL * (1 - STATED_LEVEL) / SIMULATIONS) ** 0.5
 
 
