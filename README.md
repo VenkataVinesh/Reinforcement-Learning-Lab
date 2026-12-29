@@ -66,6 +66,21 @@ Ten seeds is a small sample, so the intervals are approximate. The three compari
 multiple testing. Matching seeds gives both agents the same starting random generator, but their random draws
 stop lining up once their behaviour differs, so pairing may remove little noise.
 
+### Gap to the exact optimum
+
+```bash
+python optimality_gap.py    # seeds 0-9, 1000 episodes for each agent
+```
+
+The simulated grid is small enough to solve exactly. `value_iteration.py` reads every transition and reward by
+calling `GridWorld.step`, then computes the best possible discounted return with the same γ as the agents.
+The script trains each agent on fixed seeds, scores its greedy policy exactly, and prints the optimal return from
+the start state minus the greedy policy's return. A gap of 0 means the greedy policy is optimal from the start.
+It does not mean the learned Q-values are accurate, or that the policy is optimal from every other cell.
+
+SARSA learns the value of the policy it follows, including its random exploring moves. The greedy policy read from
+those values can differ from the optimal one, so a SARSA gap is not automatically a bug.
+
 ## Limitations
 
 - A 25-state tabular problem: it shows the update rules, not anything about scale. No function
@@ -81,7 +96,9 @@ gridworld.py        environment
 agents.py           epsilon-greedy, agent targets, training loop, greedy rollout
 stats.py            paired bootstrap interval across seeds
 train.py            multi-seed comparison and plot
-tests/              pytest: environment dynamics, targets, reproducibility, convergence, bootstrap interval
+value_iteration.py  exact optimal values and exact policy values
+optimality_gap.py   gap between each agent's greedy policy and the optimum
+tests/              pytest: environment dynamics, targets, reproducibility, convergence, bootstrap interval, exact optimum
 ```
 
 ## License
