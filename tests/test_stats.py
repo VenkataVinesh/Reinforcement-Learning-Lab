@@ -20,7 +20,9 @@ def test_interval_brackets_mean_and_flips_with_argument_order():
     a, b = np.array([1.0, 2.0, 3.0, 6.0]), np.zeros(4)
     mean, low, high = paired_bootstrap_ci(a, b)
     assert mean == 3.0
-    assert 1.0 <= low < mean < high <= 6.0
+    # Of the 256 equally likely resamples, the 2.5% and 97.5% points have means 1.5 and 5.0.
+    # Widening for 4 seeds: 3.1824 / 1.9600 * sqrt(4 / 3) = 1.8749, applied to -1.5 and +2.0.
+    assert (low, high) == pytest.approx((0.1876, 6.7498), abs=1e-3)
     assert paired_bootstrap_ci(b, a) == pytest.approx((-mean, -high, -low))
 
 
